@@ -1,20 +1,7 @@
-# Contribute to token-identity
+# Contribute to Bitpont Token Identity
 
-Use Node.js 24 or newer. From a clean checkout, run the offline suite and example.
+Check the [Bitpont documentation](https://www.bitpont.com/developers/api-reference/) and inspect the named tools with `bitpont_getTool` before editing the guide. Use a public token contract and identify its network explicitly. Distinguish catalogue matches from independent verification of the issuer or a cross-chain relationship.
 
-```sh
-node --test
-node examples/catalog.mjs
-```
+Use the official HTTPS endpoint and leave credentials out of the connection file. Keep private data and logs out of examples, issues and pull requests. Follow [security reporting](SECURITY.md) for sensitive concerns.
 
-## A first contribution
-
-Add a sample catalogue showing two tokens with the same symbol on a single network and explain the information needed to disambiguate them.
-
-Check existing issues before starting. Include the expected behavior and a minimal regression test. Use synthetic inputs for tests. Cite the source and limits of any public dataset. Keep account information, secrets and private logs out of examples, reports and tests. Follow [security reporting](SECURITY.md) for private issues.
-
-## Releases
-
-Review changes on the first Monday of each month. Skip an unchanged project. Update VERSION, package.json and the changelog together. Include the test output and any compatibility notes in the pull request. A reviewed version change merged into main triggers publication after the workflow checks pass. Verify the archive and examples at the released tag.
-
-See [LICENSE](LICENSE) for reuse terms.
+The read-only workflow checks the tracked files, client settings, tool names, example arguments and links without contacting Bitpont. Review any change to the expected example alongside the corresponding schema. This branch builds and publishes no package.

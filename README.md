@@ -1,62 +1,34 @@
-# Bitpont token identity
+# Bitpont Token Identity
 
-A local EVM token catalog for Node.js 24. Look up a contract on a specific chain, see every candidate when a ticker collides, and record direct cross-chain relationships with their sources. Includes [TypeScript declarations](index.d.mts). No dependencies or network requests.
+Check a public token contract against [Bitpont’s network catalogues](https://www.bitpont.com/swap/networks/). Start with the chain and the contract address. Several tokens can share a ticker, even on one network.
 
-## Use with Bitpont
+## Check USDC on Base
 
-[Check supported swap networks ↗](https://www.bitpont.com/swap/networks/?utm_source=github&utm_medium=readme&utm_campaign=token-identity) · [Partner integrations](https://www.bitpont.com/business/?utm_source=github&utm_medium=readme&utm_campaign=token-identity&utm_content=partner)
+[Connect to Bitpont](https://www.bitpont.com/help/ai-agents/connect-bitpont-mcp/) over Streamable HTTP at `https://www.bitpont.com/api/v1/mcp`. If your client supports `mcpServers`, merge the [Bitpont entry](examples/client.json) once. Leave credentials out of the file. Keep manual approval enabled.
 
-[Try a real token lookup on Bitpont](https://www.bitpont.com/help/ai-agents/#agent-try). Choose **Find USDC and ETH swap pairs on Base** and click **Run example**. Compare `from.chainId`, `from.address` and `from.decimals` on a matching entry in `data.items` with your own catalog. A symbol match alone cannot establish identity.
+1. Ask `bitpont_getTool` for `bitpont_findAssets`. Confirm that it is hosted, public and read-only with scope `discovery:read`. The search requires `q`. This example also limits results to Base.
+2. Review the arguments below for `bitpont_callTool`. Approve only this public lookup. If the schema differs or Bitpont is unavailable, stop.
+3. Compare the returned network, contract and decimals against the token you intended to use. Treat any mismatch as unresolved.
 
-The [same lookup over REST](https://github.com/bitpont/bitpont/blob/main/docs/DEVELOPERS.md#look-up-a-swap-pair-on-base) also returns the market path. Use the network and token addresses to select the right result before opening [USDC to ETH on Base](https://www.bitpont.com/swap/base/usdc/eth/).
-
-The local analysis is free. [Route and network fees](https://www.bitpont.com/fees/) can apply when you transact. The links include this project’s campaign name and carry no receipt or wallet data.
-
-## Try a collision
-
-From this repository, run the synthetic example and the offline tests.
-
-```sh
-node examples/catalog.mjs
-node --test
-```
-
-Two contracts on the same chain both display `DEMO`. One has 6 decimals, the other 18. Selecting the first search result could give the wrong scale. Keep both candidates visible and resolve a contract only after establishing its address and chain independently.
-
-```js
-import { createCatalog, tokenKey } from "@bitpont/token-identity";
-
-const a = { chainId: 90001, address: "0x" + "1".repeat(40), symbol: "DEMO", decimals: 6 };
-const b = { ...a, address: "0x" + "2".repeat(40), decimals: 18 };
-const catalog = createCatalog([a, b]);
-
-console.log(catalog.lookupSymbol("demo", 90001).status); // ambiguous
-const result = catalog.resolve({ chainId: "90001", address: a.address });
-if (result.status === "resolved") {
-  console.log(tokenKey(result.token), result.token.decimals); // evm:90001:0x111…111 6
+```json
+{
+  "name": "bitpont_findAssets",
+  "arguments": {
+    "chainId": "evm:8453",
+    "q": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+    "limit": 3
+  }
 }
 ```
 
-## Resolution rules
+The address is public. Do not send a wallet address or a private token list. To compare a ticker search, replace only `q` with `USDC`. Review the new request separately. Check `items`, `total` and `nextPage` before treating the first page as complete. A missing result says nothing about whether a contract exists onchain.
 
-| Method | Result |
-| --- | --- |
-| `tokenKey(ref)` | A local key of the form `evm:<decimal-chain-id>:<lowercase-address>`. Metadata never enters the key. |
-| `catalog.resolve(ref)` | Only `resolved` returns a token. A missing contract yields `unknown`. Contradictory records or a mismatch with optional `symbol` or `decimals` in the reference yield `conflict`. |
-| `catalog.lookupSymbol(symbol, chainId?)` | ASCII case-insensitive search. Returns `unknown`, `candidate`, `ambiguous` for several identities, or `conflict` for one disputed identity. A lone candidate still requires an address check. |
-| `catalog.related(ref)` | Direct outgoing claims for a resolved identity. An empty list means no outgoing claim was returned. |
+## Interpret the match
 
-Exact duplicates collapse. For a disputed key the catalog keeps every distinct symbol and decimal count together, even when only one spelling matched the search. No insertion order or matching hint can break the tie.
+A catalogue match identifies a Bitpont entry. It cannot establish issuer authenticity, cross-chain equivalence or route availability. Verify each network independently. The lookup places no order and provides no evidence of fee collection. See [the API reference](https://www.bitpont.com/developers/api-reference/) and [Bitpont fees](https://www.bitpont.com/fees/).
 
-## Cross-chain claims
+## Moving from version 0.1.0
 
-The [example](examples/catalog.mjs) supplies `createCatalog(tokens, links)` with a synthetic `bridged-to` record. Each link needs a `from` and `to` reference on different chains, a `kind` of `bridged-to` or `same-issuer`, and a nonempty `source`. Both endpoints must resolve. The library stores these statements as supplied and never infers reverse or transitive links. A relationship establishes no redemption right, conversion rate, route availability or permission to substitute assets.
+This branch replaces the local EVM catalogue package with hosted lookup instructions and connection settings. Your old decimal chain ID `8453` corresponds to `evm:8453` here. Keep historical catalogues and relationship claims local. This service does not import them or infer links between assets. The earlier release and its license remain unchanged.
 
-## Input boundaries
-
-- Supply a positive safe integer or canonical decimal string below 2²⁵⁶ for the chain. Use strings for large IDs. Catalog results use decimal strings.
-- Supply `0x` followed by 40 hexadecimal digits. Zero and all-e native placeholders are excluded. Case is normalized for comparison. Validate [ERC-55 checksums](https://eips.ethereum.org/EIPS/eip-55) separately if needed.
-- This catalog requires integer decimals from 0 to 255 and 1–32 ASCII symbol characters. Start with a letter or digit. The remaining characters may also include `.`, `_`, `+` or `-`. Exact symbol hints are case-sensitive. [ERC-20 metadata](https://eips.ethereum.org/EIPS/eip-20) can be absent, so supply verified values instead of guessing defaults.
-- Malformed entries throw `TypeError`. Catalog consistency cannot prove deployment, token authenticity or current metadata. The caller supplies and verifies all records.
-
-[MIT license](LICENSE) · [Contribute](CONTRIBUTING.md) · [Security](SECURITY.md)
+[Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Changelog](CHANGELOG.md) · [MIT license](LICENSE)
