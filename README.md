@@ -6,7 +6,9 @@ A local EVM token catalog for Node.js 24. Look up a contract on a specific chain
 
 [Check supported swap networks ↗](https://www.bitpont.com/swap/networks/?utm_source=github&utm_medium=readme&utm_campaign=token-identity) · [Partner integrations](https://www.bitpont.com/business/?utm_source=github&utm_medium=readme&utm_campaign=token-identity&utm_content=partner)
 
-Choose the network first, then compare the contract address in the selected route with the exact asset in your catalogue.
+[Try a real token lookup on Bitpont](https://www.bitpont.com/help/ai-agents/#agent-try). Choose **Find USDC and ETH swap pairs on Base** and click **Run example**. Compare `from.chainId`, `from.address` and `from.decimals` on a matching entry in `data.items` with your own catalog. A symbol match alone cannot establish identity.
+
+The [same lookup over REST](https://github.com/bitpont/bitpont/blob/main/docs/DEVELOPERS.md#look-up-a-swap-pair-on-base) also returns the market path. Use the network and token addresses to select the right result before opening [USDC to ETH on Base](https://www.bitpont.com/swap/base/usdc/eth/).
 
 The local analysis is free. [Route and network fees](https://www.bitpont.com/fees/) can apply when you transact. The links include this project’s campaign name and carry no receipt or wallet data.
 
